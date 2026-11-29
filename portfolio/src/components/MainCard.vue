@@ -11,7 +11,7 @@
           <div class="link">
             <a href="https://github.com/mphanh">
               <img
-                src="https://api.iconify.design/mdi:github.svg"
+                src="https://api.iconify.design/mdi/github.svg"
                 alt="GitHub"
               />
               <h2>Github</h2>
@@ -22,7 +22,7 @@
               href="https://www.linkedin.com/in/mai-ph%C6%B0%C6%A1ng-anh-766a06150/"
             >
               <img
-                src="https://api.iconify.design/mdi:linkedin.svg"
+                src="https://api.iconify.design/mdi/linkedin.svg"
                 alt="LinkedIn"
               />
               <h2>Linkedin</h2>
@@ -31,7 +31,7 @@
           <div class="link">
             <a href="https://www.instagram.com/mai.phanhh/">
               <img
-                src="https://api.iconify.design/mdi:instagram.svg"
+                src="https://api.iconify.design/mdi/instagram.svg"
                 alt="Instagram"
               />
               <h2>Instagram</h2>
@@ -40,7 +40,7 @@
           <div class="link">
             <a href="https://www.facebook.com/phanh1698">
               <img
-                src="https://api.iconify.design/ic:baseline-facebook.svg"
+                src="https://api.iconify.design/ic/baseline-facebook.svg"
                 alt="Facebook"
               />
               <h2>Facebook</h2>

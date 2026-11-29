@@ -10,11 +10,11 @@
       <p>{{ projectData.ProjectsArray[index].About }}</p>
       <div class="links">
         <a :href="projectData.ProjectsArray[index].Link1"
-          ><img src="https://api.iconify.design/mdi:github.svg" alt="GitHub"
+          ><img src="https://api.iconify.design/mdi/github.svg" alt="GitHub"
         /></a>
         <a :href="projectData.ProjectsArray[index].Link2"
           ><img
-            src="https://api.iconify.design/material-symbols:add-link.svg"
+            src="https://api.iconify.design/material-symbols/add-link.svg"
             alt="Link"
         /></a>
       </div>
