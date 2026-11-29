@@ -28,6 +28,5 @@ See [Configuration Reference](https://cli.vuejs.org/config/).
 
 ## Contact form
 
-The contact form opens the visitor's default email app with a prefilled
-message; it does not send automatically. Visitors can also use the displayed
-email address directly.
+The contact form submits to the AWS SES API. See the [repository README](../README.md#configure-contact-notifications-with-amazon-ses)
+for SAM deployment and endpoint configuration.

@@ -1,13 +1,17 @@
 <template>
   <div class="form-container">
-    <form @submit.prevent="submitForm" id="contact-form">
+    <form
+      id="contact-form"
+      :aria-busy="isSubmitting"
+      @submit.prevent="submitForm"
+    >
       <p>
-        Submitting opens your email app with the message filled in. Review and
-        send it there.
+        Messages are sent to me through Amazon SES. Please don't
+        include sensitive information.
       </p>
       <p>
         You can also email me directly:
-        <a :href="`mailto:${contactEmail}`">{{ contactEmail }}</a>
+        <strong>{{ contactEmail }}</strong>
       </p>
       <input
         name="name"
@@ -37,7 +41,11 @@
         maxlength="1500"
         required
       ></textarea>
-      <input type="submit" value="SUBMIT" />
+      <input
+        type="submit"
+        :value="isSubmitting ? 'SENDING...' : 'SUBMIT'"
+        :disabled="isSubmitting"
+      />
       <p class="form-status" role="status" aria-live="polite">
         {{ statusMessage }}
       </p>
@@ -47,11 +55,13 @@
 
 <script>
 const CONTACT_EMAIL = "mpa1998.ma@gmail.com";
+const contactApiUrl = process.env.VUE_APP_CONTACT_API_URL;
 
 export default {
   data() {
     return {
       contactEmail: CONTACT_EMAIL,
+      isSubmitting: false,
       statusMessage: "",
       formData: {
         name: "",
@@ -61,7 +71,11 @@ export default {
     };
   },
   methods: {
-    submitForm() {
+    async submitForm() {
+      if (this.isSubmitting) {
+        return;
+      }
+
       const name = this.formData.name.trim();
       const email = this.formData.email.trim();
       const text = this.formData.text.trim();
@@ -71,11 +85,42 @@ export default {
         return;
       }
 
-      const subject = encodeURIComponent("Portfolio contact");
-      const body = encodeURIComponent(`From: ${name} (${email})\n\n${text}`);
-      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
-      this.statusMessage =
-        "Your email app should open with the message. Review and send it there.";
+      if (!contactApiUrl) {
+        this.statusMessage =
+          "The contact form is not configured yet. Please email me directly.";
+        return;
+      }
+
+      this.isSubmitting = true;
+      this.statusMessage = "Sending your message...";
+
+      try {
+        const response = await fetch(contactApiUrl, {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            name,
+            email,
+            message: text,
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error(`Contact API returned HTTP ${response.status}`);
+        }
+
+        this.formData = { name: "", email: "", text: "" };
+        this.statusMessage = "Your message was submitted successfully.";
+      } catch (error) {
+        console.error("Contact form submission failed:", error);
+        this.statusMessage =
+          "Unable to send your message. Please email me directly instead.";
+      } finally {
+        this.isSubmitting = false;
+      }
     },
   },
 };
@@ -155,6 +200,11 @@ textarea {
 }
 [type="submit"]:hover {
   background: #fff;
+}
+
+[type="submit"]:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 @media screen and (max-width: 800px) {

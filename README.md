@@ -6,8 +6,8 @@ from the root URL: <https://mphanh.github.io/>.
 ## Repository layout
 
 - `portfolio/` — Vue 3 frontend and its build/deploy scripts.
-- `portfolio-backend/` — optional Express email API. The static contact form
-  uses `mailto:` and does not require this backend.
+- `portfolio-backend/` — AWS SAM template and Lambda API for SES contact
+  notifications.
 - `.github/workflows/main.yml` — builds the frontend once, then deploys it to
   S3 and GitHub Pages on pushes to `main`.
 
@@ -29,6 +29,47 @@ npm run build
 ```
 
 The production files are written to `portfolio/dist/`.
+
+## Configure contact notifications with Amazon SES
+
+The static frontend sends contact messages to an API Gateway HTTP API. A Lambda
+function validates the submission and uses Amazon SES to email it to you; no
+AWS credentials or email passwords are included in the browser.
+
+1. In `us-east-1`, verify an SES sender identity. A verified domain is
+   recommended; you can send from an address at that domain. If you verify an
+   individual email address instead, use that address as the sender.
+2. If SES is still in its sandbox, also verify the notification recipient
+   address (`mpa1998.ma@gmail.com`) in the same region.
+3. From `portfolio-backend/`, install dependencies and deploy the SAM stack:
+
+   ```powershell
+   npm ci
+   sam build
+   sam deploy --guided
+   ```
+
+   Use `us-east-1`. Set `SenderEmailAddress` to the From address and
+   `SenderIdentity` to the exact SES identity you verified (the sender address
+   or the verified domain). Keep `ContactEmail` as the notification recipient.
+   Set `AllowedOrigins` to the exact browser origins you use, comma-separated:
+   `https://mphanh.github.io`, `http://localhost:8080`, and your S3 website
+   origin if you use it. Do not include URL paths or trailing slashes.
+4. Copy the `ContactApiUrl` output from the deployed stack. Add a repository
+   **Actions variable** named `VUE_APP_CONTACT_API_URL` under **Settings →
+   Secrets and variables → Actions → Variables**.
+5. For local development, put the same API URL in
+   `portfolio/.env.local`:
+
+   ```text
+   VUE_APP_CONTACT_API_URL=https://your-api-id.execute-api.us-east-1.amazonaws.com/prod/contact
+   ```
+
+The API URL is public configuration, not a secret. Vue embeds it during each
+build, so changing the Actions variable takes effect on the next deployment.
+The API has exact-origin CORS settings and API Gateway throttling. Without the
+variable, the form asks visitors to email you directly. See
+[`portfolio-backend/README.md`](portfolio-backend/README.md) for backend details.
 
 ## Deploy to S3 automatically
 

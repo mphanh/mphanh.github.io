@@ -1,83 +1,101 @@
-require("dotenv").config();
+const { SESv2Client, SendEmailCommand } = require("@aws-sdk/client-sesv2");
 
-const express = require("express");
-const bodyParser = require("body-parser");
-const nodemailer = require("nodemailer");
-const cors = require("cors");
+const sesClient = new SESv2Client({});
+const MAX_REQUEST_BYTES = 10 * 1024;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const app = express();
-const port = process.env.PORT || 3000;
-const { GMAIL_USER, GMAIL_APP_PASSWORD, ALLOWED_ORIGIN } = process.env;
-
-const missingEnvironment = [
-  ["GMAIL_USER", GMAIL_USER],
-  ["GMAIL_APP_PASSWORD", GMAIL_APP_PASSWORD],
-  ["ALLOWED_ORIGIN", ALLOWED_ORIGIN],
-]
-  .filter(([, value]) => !value)
-  .map(([name]) => name);
-
-if (missingEnvironment.length) {
-  throw new Error(
-    `Missing required environment variables: ${missingEnvironment.join(", ")}`
-  );
-}
-
-const transporter = nodemailer.createTransport({
-  service: "Gmail",
-  auth: {
-    user: GMAIL_USER,
-    pass: GMAIL_APP_PASSWORD,
-  },
-});
-
-app.use(bodyParser.json({ limit: "10kb" }));
-app.use(cors({ origin: ALLOWED_ORIGIN }));
-
-app.post("/send-email", async (req, res) => {
-  const { name, email, text } = req.body || {};
-  const cleanName = typeof name === "string" ? name.trim() : "";
-  const cleanEmail = typeof email === "string" ? email.trim() : "";
-  const cleanText = typeof text === "string" ? text.trim() : "";
-
-  if (
-    !cleanName ||
-    !cleanEmail ||
-    !cleanText ||
-    cleanName.length > 100 ||
-    cleanEmail.length > 254 ||
-    cleanText.length > 5000
-  ) {
-    return res.status(400).json({ error: "Invalid or incomplete form data" });
+exports.handler = async (event = {}) => {
+  if (event.requestContext?.http?.method !== "POST") {
+    return jsonResponse(405, { error: "Method not allowed" });
   }
 
-  if (!isValidEmail(cleanEmail)) {
-    return res.status(400).json({ error: "Invalid email address" });
+  const rawBody =
+    typeof event.body === "string"
+      ? event.isBase64Encoded
+        ? Buffer.from(event.body, "base64").toString("utf8")
+        : event.body
+      : "";
+
+  if (Buffer.byteLength(rawBody, "utf8") > MAX_REQUEST_BYTES) {
+    return jsonResponse(413, { error: "Request is too large" });
+  }
+
+  let parsedBody;
+  try {
+    parsedBody = JSON.parse(rawBody || "{}");
+  } catch {
+    return jsonResponse(400, { error: "Invalid JSON request body" });
+  }
+
+  const formData =
+    parsedBody && typeof parsedBody === "object" && !Array.isArray(parsedBody)
+      ? parsedBody
+      : {};
+  const name = typeof formData.name === "string" ? formData.name.trim() : "";
+  const email = typeof formData.email === "string" ? formData.email.trim() : "";
+  const message =
+    typeof formData.message === "string" ? formData.message.trim() : "";
+
+  if (
+    !name ||
+    !email ||
+    !message ||
+    name.length > 100 ||
+    email.length > 254 ||
+    message.length > 1500 ||
+    !emailPattern.test(email)
+  ) {
+    return jsonResponse(400, { error: "Invalid or incomplete form data" });
+  }
+
+  const senderEmail = process.env.SENDER_EMAIL;
+  const contactEmail = process.env.CONTACT_EMAIL;
+  if (!senderEmail || !contactEmail) {
+    console.error("SES sender or recipient configuration is missing");
+    return jsonResponse(500, { error: "Email service is not configured" });
   }
 
   try {
-    await transporter.sendMail({
-      from: GMAIL_USER,
-      to: GMAIL_USER,
-      replyTo: cleanEmail,
-      subject: "New portfolio contact message",
-      text: `Name: ${cleanName}\nEmail: ${cleanEmail}\n\n${cleanText}`,
-    });
-    return res.status(200).json({ message: "Email sent successfully" });
+    await sesClient.send(
+      new SendEmailCommand({
+        FromEmailAddress: senderEmail,
+        Destination: {
+          ToAddresses: [contactEmail],
+        },
+        ReplyToAddresses: [email],
+        Content: {
+          Simple: {
+            Subject: {
+              Data: "New portfolio contact message",
+              Charset: "UTF-8",
+            },
+            Body: {
+              Text: {
+                Data: `Name: ${name}\nEmail: ${email}\n\n${message}`,
+                Charset: "UTF-8",
+              },
+            },
+          },
+        },
+      })
+    );
+
+    return jsonResponse(200, { message: "Message sent successfully" });
   } catch (error) {
     console.error(
-      "Email delivery failed:",
-      error instanceof Error ? error.message : "Unknown email delivery error"
+      "SES email delivery failed:",
+      error instanceof Error ? error.name : "Unknown error"
     );
-    return res.status(500).json({ error: "Unable to send email" });
+    return jsonResponse(500, { error: "Unable to send your message" });
   }
-});
+};
 
-function isValidEmail(email) {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return emailRegex.test(email);
+function jsonResponse(statusCode, body) {
+  return {
+    statusCode,
+    headers: {
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+  };
 }
-
-app.listen(port, () => {
-  console.log(`Server running on port ${port}`);
-});

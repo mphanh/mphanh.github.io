@@ -1,0 +1,66 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Contact form API that sends notifications through Amazon SES.
+
+Parameters:
+  ContactEmail:
+    Type: String
+    Default: mpa1998.ma@gmail.com
+    Description: Address that receives contact form notifications.
+  SenderEmailAddress:
+    Type: String
+    Description: Verified SES email address used as the From address.
+  SenderIdentity:
+    Type: String
+    Description: Verified SES email identity or domain used by SenderEmailAddress.
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Default: https://mphanh.github.io,http://localhost:8080
+    Description: Comma-separated website origins allowed to call the API.
+
+Resources:
+  ContactApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: prod
+      CorsConfiguration:
+        AllowOrigins: !Ref AllowedOrigins
+        AllowHeaders:
+          - content-type
+        AllowMethods:
+          - POST
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 5
+        ThrottlingRateLimit: 1
+
+  ContactFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: server.handler
+      Runtime: nodejs22.x
+      MemorySize: 128
+      Timeout: 10
+      Environment:
+        Variables:
+          CONTACT_EMAIL: !Ref ContactEmail
+          SENDER_EMAIL: !Ref SenderEmailAddress
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - ses:SendEmail
+              Resource: !Sub "arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${SenderIdentity}"
+      Events:
+        Contact:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ContactApi
+            Path: /contact
+            Method: POST
+
+Outputs:
+  ContactApiUrl:
+    Description: URL configured in VUE_APP_CONTACT_API_URL.
+    Value: !Sub "https://${ContactApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/prod/contact"
