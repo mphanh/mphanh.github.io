@@ -8,8 +8,8 @@ from the root URL: <https://mphanh.github.io/>.
 - `portfolio/` — Vue 3 frontend and its build/deploy scripts.
 - `portfolio-backend/` — optional Express email API. The static contact form
   uses `mailto:` and does not require this backend.
-- `.github/workflows/main.yml` — builds the frontend and syncs it to S3 on
-  pushes to `main`.
+- `.github/workflows/main.yml` — builds the frontend once, then deploys it to
+  S3 and GitHub Pages on pushes to `main`.
 
 ## Local development
 
@@ -33,8 +33,8 @@ The production files are written to `portfolio/dist/`.
 ## Deploy to S3 automatically
 
 Pushing a commit to `main` triggers the GitHub Actions workflow. It installs
-the frontend dependencies, builds the Vue app, then syncs `portfolio/dist/` to
-the configured S3 bucket. The sync does not delete other objects in the bucket.
+the frontend dependencies and builds the Vue app once, then deploys the same
+`portfolio/dist/` build to both S3 and GitHub Pages.
 
 Configure these repository **Actions secrets** under **Settings → Secrets and
 variables → Actions**:
@@ -48,27 +48,25 @@ to listing the target bucket and uploading objects to it. The bucket's static
 website hosting, access policy, and any custom domain/CDN configuration are
 separate from this upload workflow.
 
-## Deploy to GitHub Pages manually
+## Enable GitHub Pages deployment
 
-From `portfolio/`, build and publish the `dist/` folder to the `gh-pages`
-branch:
+One-time setup: in the repository, open **Settings → Pages**, then set
+**Build and deployment → Source** to **GitHub Actions**. The workflow deploys
+Pages automatically on each push to `main`; no separate Pages secret is
+required.
 
-```powershell
-npm ci
-npm run build
-npm run deploy
-```
+The workflow requests the `pages: write` and `id-token: write` permissions for
+the Pages deployment job. It publishes the build to the site root:
+<https://mphanh.github.io/>.
 
-The first time, verify the repository's **Settings → Pages** deployment source
-is set to the `gh-pages` branch and its root folder. The `homepage` value in
-`portfolio/package.json` records the public site URL. The `publicPath` in
-`portfolio/vue.config.js` keeps generated assets at the root, so avoid
-publishing this build under `/portfolio/`.
+`npm run deploy` in `portfolio/` is a separate, legacy manual method that pushes
+`dist/` to a `gh-pages` branch. Do not use it alongside the workflow unless you
+also switch the Pages source to that branch in repository settings.
 
 ## Troubleshooting
 
-- If the page loads without styling or scripts, check that the Pages URL is the
-  root URL and that its source is the `gh-pages` branch.
+- If the Pages deployment fails, check **Settings → Pages** is set to **GitHub
+  Actions**, then inspect the `deploy-pages` job in the Actions run.
 - If an S3 upload fails, check the Actions run, the three required secrets, the
   AWS region, and the IAM permissions.
 - Old S3 files are intentionally not deleted automatically. Remove obsolete
