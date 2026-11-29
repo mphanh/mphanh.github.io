@@ -123,10 +123,9 @@ test("sends a validated notification through SES", async () => {
     assert.equal(logs[0].sesMessageId, "ses-message-id");
     assert.equal(logs[0].messageLength, "I would like to get in touch.".length);
     assert.equal(Number.isInteger(logs[0].durationMs), true);
-    assert.equal(JSON.stringify(logs).includes("visitor@example.com"), false);
     assert.equal(
-      JSON.stringify(logs).includes("I would like to get in touch."),
-      false
+      logs[0].emailBody,
+      "Name: Visitor\nEmail: visitor@example.com\n\nI would like to get in touch."
     );
   } finally {
     SESv2Client.prototype.send = originalSend;
@@ -144,7 +143,7 @@ test("sends a validated notification through SES", async () => {
   }
 });
 
-test("logs SES failures without logging contact details", async () => {
+test("logs SES failures with the complete attempted email body", async () => {
   const originalSend = SESv2Client.prototype.send;
   const originalError = console.error;
   const previousSender = process.env.SENDER_EMAIL;
@@ -177,8 +176,10 @@ test("logs SES failures without logging contact details", async () => {
     assert.equal(logs[0].statusCode, 500);
     assert.equal(logs[0].errorName, "Error");
     assert.equal(Number.isInteger(logs[0].durationMs), true);
-    assert.equal(JSON.stringify(logs).includes("visitor@example.com"), false);
-    assert.equal(JSON.stringify(logs).includes("Private"), false);
+    assert.equal(
+      logs[0].emailBody,
+      "Name: Private Visitor Name\nEmail: visitor@example.com\n\nPrivate contact message."
+    );
   } finally {
     SESv2Client.prototype.send = originalSend;
     console.error = originalError;

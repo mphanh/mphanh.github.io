@@ -90,6 +90,8 @@ exports.handler = async (event = {}) => {
     return jsonResponse(500, { error: "Email service is not configured" });
   }
 
+  const emailBody = `Name: ${name}\nEmail: ${email}\n\n${message}`;
+
   try {
     const result = await sesClient.send(
       new SendEmailCommand({
@@ -106,7 +108,7 @@ exports.handler = async (event = {}) => {
             },
             Body: {
               Text: {
-                Data: `Name: ${name}\nEmail: ${email}\n\n${message}`,
+                Data: emailBody,
                 Charset: "UTF-8",
               },
             },
@@ -119,6 +121,7 @@ exports.handler = async (event = {}) => {
       sesMessageId: result.MessageId,
       messageLength: message.length,
       durationMs: Date.now() - startedAt,
+      emailBody,
     });
 
     return jsonResponse(200, { message: "Message sent successfully" });
@@ -130,6 +133,7 @@ exports.handler = async (event = {}) => {
       {
         errorName: error instanceof Error ? error.name : "UnknownError",
         durationMs: Date.now() - startedAt,
+        emailBody,
       },
       "error"
     );

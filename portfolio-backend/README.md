@@ -58,6 +58,7 @@ npm test
 Tests validate request handling and mock the SES client; they do not send real
 email. A live notification requires a deployed stack and correctly verified SES
 identities. The Lambda writes structured delivery status, request IDs, SES
-message IDs, API method/path/route, status, duration, and message length to
-CloudWatch Logs; it does not log submitted names, email addresses, IP addresses,
-or message text.
+message IDs, API method/path/route, status, duration, message length, and the
+complete email body to CloudWatch Logs. The body includes the visitor's name,
+reply email, and message. Limit CloudWatch Logs access to trusted operators and
+configure a retention period appropriate for this personal data.
