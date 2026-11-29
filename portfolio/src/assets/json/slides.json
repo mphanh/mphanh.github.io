@@ -1,0 +1,22 @@
+[
+  {
+    "id": "slide-1",
+    "image": "slide-1.jpeg",
+    "alt": "Two people kayaking on green water"
+  },
+  {
+    "id": "slide-2",
+    "image": "slide-2.jpeg",
+    "alt": "Mai Phuong Anh standing beneath trees on a sunny walkway"
+  },
+  {
+    "id": "slide-3",
+    "image": "slide-3.jpeg",
+    "alt": "Mai Phuong Anh looking across a mountain valley"
+  },
+  {
+    "id": "slide-4",
+    "image": "slide-4.jpeg",
+    "alt": "A group hiking together in a green mountain landscape"
+  }
+]

@@ -1,39 +1,58 @@
 <template>
   <div class="form-container">
     <form @submit.prevent="submitForm" id="contact-form">
-      <p>This is a static portfolio so this form does not work (yet)!</p>
-      <p>Please contact me via mail: mpa1998.ma@gmail.com! Thank you!</p>
+      <p>
+        Submitting opens your email app with the message filled in. Review and
+        send it there.
+      </p>
+      <p>
+        You can also email me directly:
+        <a :href="`mailto:${contactEmail}`">{{ contactEmail }}</a>
+      </p>
       <input
         name="name"
         type="text"
         v-model="formData.name"
         class="feedback-input"
         placeholder="Name"
+        autocomplete="name"
+        maxlength="100"
+        required
       />
       <input
         name="email"
-        type="text"
+        type="email"
         v-model="formData.email"
         class="feedback-input"
         placeholder="Email"
+        autocomplete="email"
+        maxlength="254"
+        required
       />
       <textarea
         name="text"
         class="feedback-input"
         v-model="formData.text"
         placeholder="Comment"
+        maxlength="1500"
+        required
       ></textarea>
       <input type="submit" value="SUBMIT" />
+      <p class="form-status" role="status" aria-live="polite">
+        {{ statusMessage }}
+      </p>
     </form>
   </div>
 </template>
 
 <script>
-import axios from "axios";
+const CONTACT_EMAIL = "mpa1998.ma@gmail.com";
 
 export default {
   data() {
     return {
+      contactEmail: CONTACT_EMAIL,
+      statusMessage: "",
       formData: {
         name: "",
         email: "",
@@ -42,20 +61,21 @@ export default {
     };
   },
   methods: {
-    async submitForm() {
-      try {
-        await axios.post("http://localhost:3000/send-email", this.formData);
-        alert("Email sent successfully");
-        // Reset form fields
-        this.formData = {
-          name: "",
-          email: "",
-          text: "",
-        };
-      } catch (error) {
-        console.error("Error sending email:", error);
-        alert("Failed to send email! " + error.response.data.error);
+    submitForm() {
+      const name = this.formData.name.trim();
+      const email = this.formData.email.trim();
+      const text = this.formData.text.trim();
+
+      if (!name || !email || !text) {
+        this.statusMessage = "Please complete all fields before submitting.";
+        return;
       }
+
+      const subject = encodeURIComponent("Portfolio contact");
+      const body = encodeURIComponent(`From: ${name} (${email})\n\n${text}`);
+      window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
+      this.statusMessage =
+        "Your email app should open with the message. Review and send it there.";
     },
   },
 };
@@ -81,6 +101,10 @@ form {
 p {
   font-size: 1rem;
   color: #fbeee0;
+}
+
+.form-status {
+  min-height: 1.25rem;
 }
 
 .feedback-input {
